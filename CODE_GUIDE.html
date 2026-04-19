@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShellExplorer - Code Implementation Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2b2b2b 0%, #1f1f1f 100%);
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+        
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .slide-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .slide {
+            width: 90%;
+            max-width: 1200px;
+            height: 90%;
+            background: linear-gradient(135deg, #3a3a3a 0%, #2d2d2d 100%);
+            border-radius: 12px;
+            padding: 60px 80px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+            overflow-y: auto;
+            border: 1px solid #555;
+        }
+        
+        .slide.active {
+            display: flex;
+        }
+        
+        .slide h1 {
+            font-size: 3.5em;
+            color: #64b5f6;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .slide h2 {
+            font-size: 2.5em;
+            color: #64b5f6;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .slide h3 {
+            font-size: 1.6em;
+            color: #90caf9;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+        
+        .slide p, .slide li {
+            font-size: 1.1em;
+            line-height: 1.8;
+            color: #d0d0d0;
+            margin-bottom: 15px;
+        }
+        
+        .subtitle {
+            font-size: 1.5em;
+            color: #b0bec5;
+            font-weight: 300;
+            margin-bottom: 40px;
+        }
+        
+        .file-ref {
+            display: inline-block;
+            background: #1e1e1e;
+            border-left: 4px solid #64b5f6;
+            padding: 8px 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #90caf9;
+        }
+        
+        .code-snippet {
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-left: 4px solid #4db8ff;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            overflow-x: auto;
+            line-height: 1.6;
+            color: #a8d8a8;
+        }
+        
+        .code-snippet .keyword { color: #ff79c6; }
+        .code-snippet .string { color: #f1fa8c; }
+        .code-snippet .function { color: #8be9fd; }
+        .code-snippet .comment { color: #6272a4; }
+        .code-snippet .variable { color: #f8f8f2; }
+        
+        .workflow {
+            background: #262626;
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .workflow h4 {
+            color: #64b5f6;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+        
+        .workflow ol {
+            margin-left: 25px;
+            color: #d0d0d0;
+        }
+        
+        .workflow li {
+            margin-bottom: 12px;
+        }
+        
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: linear-gradient(to right, #2d2d2d, #3a3a3a);
+            border-top: 1px solid #555;
+            gap: 20px;
+        }
+        
+        .slide-counter {
+            font-size: 1.1em;
+            color: #90caf9;
+            font-weight: bold;
+            min-width: 60px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #64b5f6 0%, #419ee8 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1em;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(100, 181, 246, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .keyboard-hint {
+            color: #90caf9;
+            font-size: 0.9em;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .section-divider {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #64b5f6, transparent);
+            margin: 30px 0;
+        }
+        
+        .highlight-box {
+            background: #2a3f5f;
+            border-left: 4px solid #fbc02d;
+            padding: 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        
+        .highlight-box strong {
+            color: #fbc02d;
+        }
+        
+        .highlight-box p {
+            margin-bottom: 10px;
+        }
+        
+        ul {
+            margin-left: 25px;
+        }
+        
+        li {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation">
+        <div class="slide-container">
+            
+            <!-- SLIDE 1: Title Slide -->
+            <div class="slide active">
+                <h1>ShellExplorer v2.0</h1>
+                <div class="subtitle">Code Implementation Guide</div>
+                <div class="section-divider"></div>
+                <p style="margin-top: 40px; font-size: 1.3em;">Understanding Core Features Through Code</p>
+                <div style="margin-top: 100px; color: #90caf9; font-size: 1.1em;">
+                    <p>Focus Topics:</p>
+                    <ul>
+                        <li>Creating New Files & Folders</li>
+                        <li>Copy & Cut Operations</li>
+                        <li>Opening Folders & File Display</li>
+                        <li>Drive Space Visualization</li>
+                        <li>Folder Permissions</li>
+                        <li>View Modes (Grid vs List)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 2: Creating New Files/Folders -->
+            <div class="slide">
+                <h2>Creating New Files & Folders</h2>
+                <div class="file-ref">File: lib/fileops.sh</div>
+                <p>When the user presses 'N', the <strong>do_new()</strong> function handles file and folder creation with user input dialogs.</p>
+                
+                <h3>The Function</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── NEW FILE / FOLDER ────────────────────────────────────────</span>
+<span class="keyword">do_new</span>() {
+    <span class="keyword">local</span> choice=<span class="string">"File"</span>
+
+    <span class="keyword">if</span> $ZENITY_OK; <span class="keyword">then</span>
+        choice=$(zenity --list \
+            --title=<span class="string">"Create New"</span> \
+            --column=<span class="string">"Type"</span> \
+            <span class="string">"File"</span> <span class="string">"Folder"</span> 2>/dev/null)
+    <span class="keyword">else</span>
+        <span class="comment"># Terminal-based fallback</span>
+        show_cursor
+        echo -ne <span class="string">"${BT}${FC}${BD} Create [F]ile or [D]irectory? ${R}"</span>
+        <span class="keyword">local</span> ch; read -r -n1 ch
+        [[ <span class="string">"$ch"</span> =~ [dD] ]] && choice=<span class="string">"Folder"</span> || choice=<span class="string">"File"</span>
+    <span class="keyword">fi</span>
+
+    <span class="keyword">case</span> <span class="string">"$choice"</span> <span class="keyword">in</span>
+        File|file)
+            <span class="keyword">local</span> fn; fn=$(ask_input <span class="string">"New file name"</span> <span class="string">""</span>)
+            [ -z <span class="string">"$fn"</span> ] && <span class="keyword">return</span>
+            touch <span class="string">"$CURRENT_DIR/$fn"</span> \
+                && setstatus <span class="string">"Created file: $fn"</span> \
+                || setstatus <span class="string">"Failed to create file"</span> err
+            ;;
+        Folder|folder)
+            <span class="keyword">local</span> dn; dn=$(ask_input <span class="string">"New folder name"</span> <span class="string">""</span>)
+            [ -z <span class="string">"$dn"</span> ] && <span class="keyword">return</span>
+            mkdir -p <span class="string">"$CURRENT_DIR/$dn"</span> \
+                && setstatus <span class="string">"Created folder: $dn"</span> \
+                || setstatus <span class="string">"Failed to create folder"</span> err
+            ;;
+    <span class="keyword">esac</span>
+
+    load_entries
+}
+                </div>
+                
+                <h3>Workflow</h3>
+                <div class="workflow">
+                    <h4>Creating a New Item:</h4>
+                    <ol>
+                        <li>User presses <strong>N</strong> key</li>
+                        <li>System offers choice via Zenity dialog or terminal prompt</li>
+                        <li>User selects <strong>File</strong> or <strong>Folder</strong></li>
+                        <li>User enters name via <strong>ask_input()</strong></li>
+                        <li><strong>touch</strong> for files or <strong>mkdir -p</strong> for folders</li>
+                        <li>Status message confirms creation</li>
+                        <li><strong>load_entries()</strong> refreshes file list</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- SLIDE 3: Copy Operation -->
+            <div class="slide">
+                <h2>Copy Operation</h2>
+                <div class="file-ref">File: lib/fileops.sh</div>
+                <p>Copy stores a file in the clipboard with operation type "copy". The actual file copying happens during paste.</p>
+                
+                <h3>The Function</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── COPY ────────────────────────────────────────</span>
+<span class="keyword">do_copy</span>() {
+    [ ${#FILTERED[@]} -eq 0 ] && <span class="keyword">return</span>
+    <span class="keyword">local</span> n=<span class="string">"${FILTERED[$SELECTED]}"</span>
+    [ <span class="string">"$n"</span> = <span class="string">".."</span> ] && <span class="keyword">return</span>
+    
+    <span class="variable">CLIPBOARD</span>=<span class="string">"$CURRENT_DIR/$n"</span>
+    <span class="variable">CLIP_OP</span>=<span class="string">"copy"</span>
+    setstatus <span class="string">"Copied: $n"</span>
+}
+                </div>
+                
+                <h3>Global State (lib/state.sh)</h3>
+                <div class="code-snippet">
+<span class="variable">CLIPBOARD</span>=<span class="string">""</span>    <span class="comment"># Full path of copied/cut file</span>
+<span class="variable">CLIP_OP</span>=<span class="string">""</span>    <span class="comment"># "copy" or "cut"</span>
+                </div>
+                
+                <h3>Key Points</h3>
+                <div class="highlight-box">
+                    <p><strong>1. Selection Check:</strong> Returns if no files are selected</p>
+                    <p><strong>2. Parent Directory Skip:</strong> Prevents copying ".."</p>
+                    <p><strong>3. Store Path:</strong> Full path stored in CLIPBOARD global variable</p>
+                    <p><strong>4. Mark Operation:</strong> CLIP_OP set to "copy" for later paste logic</p>
+                    <p><strong>5. User Feedback:</strong> Status message shown in footer</p>
+                    <p><strong>6. Header Display:</strong> Clipboard info shown in header (see ui.sh)</p>
+                </div>
+            </div>
+            
+            <!-- SLIDE 4: Cut Operation & Paste -->
+            <div class="slide">
+                <h2>Cut & Paste Operations</h2>
+                <div class="file-ref">File: lib/fileops.sh</div>
+                <p>Cut marks a file for moving. Paste performs either copy or move based on CLIP_OP.</p>
+                
+                <h3>Cut Function</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── CUT ─────────────────────────────────────────</span>
+<span class="keyword">do_cut</span>() {
+    [ ${#FILTERED[@]} -eq 0 ] && <span class="keyword">return</span>
+    <span class="keyword">local</span> n=<span class="string">"${FILTERED[$SELECTED]}"</span>
+    [ <span class="string">"$n"</span> = <span class="string">".."</span> ] && <span class="keyword">return</span>
+    
+    <span class="variable">CLIPBOARD</span>=<span class="string">"$CURRENT_DIR/$n"</span>
+    <span class="variable">CLIP_OP</span>=<span class="string">"cut"</span>
+    setstatus <span class="string">"Cut: $n"</span>
+}
+                </div>
+                
+                <h3>Paste Function (Smart)</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── PASTE ───────────────────────────────────────</span>
+<span class="keyword">do_paste</span>() {
+    [ -z <span class="string">"$CLIPBOARD"</span> ] && setstatus <span class="string">"Clipboard empty"</span> err && <span class="keyword">return</span>
+
+    <span class="keyword">local</span> bn; bn=$(basename <span class="string">"$CLIPBOARD"</span>)
+    <span class="keyword">local</span> dest=<span class="string">"$CURRENT_DIR/$bn"</span>
+
+    [ <span class="string">"$CLIPBOARD"</span> = <span class="string">"$dest"</span> ] && \
+        setstatus <span class="string">"Source and destination same"</span> err && <span class="keyword">return</span>
+
+    <span class="keyword">if</span> [ <span class="string">"$CLIP_OP"</span> = <span class="string">"copy"</span> ]; <span class="keyword">then</span>
+        { [ -d <span class="string">"$CLIPBOARD"</span> ] && cp -r <span class="string">"$CLIPBOARD"</span> <span class="string">"$dest"</span> || \
+          cp <span class="string">"$CLIPBOARD"</span> <span class="string">"$dest"</span>; } && \
+        setstatus <span class="string">"Pasted: $bn"</span> || setstatus <span class="string">"Paste failed"</span> err
+    <span class="keyword">else</span>
+        <span class="comment"># CLIP_OP is "cut" - move the file</span>
+        mv <span class="string">"$CLIPBOARD"</span> <span class="string">"$dest"</span> && \
+        setstatus <span class="string">"Moved: $bn"</span> || setstatus <span class="string">"Move failed"</span> err
+        <span class="variable">CLIPBOARD</span>=<span class="string">""</span>
+        <span class="variable">CLIP_OP</span>=<span class="string">""</span>
+    <span class="keyword">fi</span>
+
+    load_entries
+}
+                </div>
+                
+                <h3>Workflow</h3>
+                <div class="workflow">
+                    <h4>Copy → Paste Workflow:</h4>
+                    <ol>
+                        <li>User presses <strong>C</strong> - CLIPBOARD and CLIP_OP set</li>
+                        <li>User navigates to destination folder</li>
+                        <li>User presses <strong>V</strong> - Paste checks CLIP_OP</li>
+                        <li>If "copy": <strong>cp</strong> or <strong>cp -r</strong> executed</li>
+                        <li>List refreshes, CLIPBOARD remains for multiple pastes</li>
+                    </ol>
+                    <h4>Cut → Paste Workflow:</h4>
+                    <ol>
+                        <li>User presses <strong>X</strong> - CLIPBOARD set, CLIP_OP="cut"</li>
+                        <li>Clipboard shows visual indicator</li>
+                        <li>User navigates to destination</li>
+                        <li>User presses <strong>V</strong> - <strong>mv</strong> executed (move)</li>
+                        <li>CLIPBOARD cleared after successful move</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- SLIDE 5: Opening Folders & Loading Entries -->
+            <div class="slide">
+                <h2>Opening Folders & Loading Files</h2>
+                <div class="file-ref">File: lib/nav.sh</div>
+                <p>The <strong>load_entries()</strong> function reads a directory and populates the ENTRIES array with all files and folders.</p>
+                
+                <h3>Main Load Function</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── LOAD DIRECTORY ──────────────────────────────</span>
+<span class="keyword">load_entries</span>() {
+    <span class="variable">ENTRIES</span>=()
+    <span class="variable">SELECTED</span>=0
+    <span class="variable">SCROLL</span>=0
+
+    <span class="comment"># Always show ".." unless at root</span>
+    [ <span class="string">"$CURRENT_DIR"</span> != <span class="string">"/"</span> ] && <span class="variable">ENTRIES</span>+=(<span class="string">".."</span>)
+
+    <span class="comment"># Read directory — folders first, then files</span>
+    <span class="keyword">while</span> IFS= read -r e; <span class="keyword">do</span>
+        [[ <span class="string">"$e"</span> == <span class="string">"."</span> || <span class="string">"$e"</span> == <span class="string">".."</span> ]] && <span class="keyword">continue</span>
+        ! $SHOW_HIDDEN && [[ <span class="string">"$e"</span> == .* ]] && <span class="keyword">continue</span>
+        <span class="variable">ENTRIES</span>+=(${e})
+    <span class="keyword">done</span> &lt; &lt;(ls -1 --group-directories-first <span class="string">"$CURRENT_DIR"</span> 2>/dev/null)
+
+    apply_filter
+    do_sort
+}
+                </div>
+                
+                <h3>Opening a Folder (do_open in fileops.sh)</h3>
+                <div class="code-snippet">
+<span class="keyword">do_open</span>() {
+    [ ${#FILTERED[@]} -eq 0 ] && <span class="keyword">return</span>
+    <span class="keyword">local</span> n=<span class="string">"${FILTERED[$SELECTED]}"</span>
+    <span class="keyword">local</span> p=<span class="string">"$CURRENT_DIR/$n"</span>
+
+    [ <span class="string">"$n"</span> = <span class="string">".."</span>  ] && \
+        go_to_dir <span class="string">"$(dirname "$CURRENT_DIR")"</span> && <span class="keyword">return</span>
+    [ -d <span class="string">"$p"</span> ]      && \
+        go_to_dir <span class="string">"$p"</span> && <span class="keyword">return</span>
+
+    setstatus <span class="string">"Cannot preview '$n'"</span> info
+}
+                </div>
+                
+                <div class="workflow">
+                    <h4>Load & Display Workflow:</h4>
+                    <ol>
+                        <li>User selects a folder and presses <strong>Enter</strong></li>
+                        <li><strong>do_open()</strong> checks if selection is a directory</li>
+                        <li><strong>go_to_dir()</strong> updates CURRENT_DIR and calls load_entries()</li>
+                        <li><strong>ls -1 --group-directories-first</strong> lists folders then files</li>
+                        <li>Hidden files skipped if SHOW_HIDDEN is false</li>
+                        <li>ENTRIES array populated with full list</li>
+                        <li><strong>apply_filter()</strong> and <strong>do_sort()</strong> process entries</li>
+                        <li><strong>draw_all()</strong> renders updated file list on screen</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- SLIDE 6: Drive Space Visualization -->
+            <div class="slide">
+                <h2>Drive Space Visualization</h2>
+                <div class="file-ref">File: lib/ui.sh</div>
+                <p>The sidebar displays available drives with progress bars showing disk usage percentage.</p>
+                
+                <h3>Drive Bar Function</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── DRIVE USAGE BAR ──────────────────────</span>
+<span class="keyword">drive_bar</span>() {
+    <span class="keyword">local</span> pct=$1 bw=14
+    <span class="keyword">local</span> filled=$(( bw * pct / 100 ))
+    [ $filled -gt $bw ] && filled=$bw
+    <span class="keyword">local</span> empty=$(( bw - filled ))
+
+    <span class="comment"># Color: green < 70%, yellow 70-89%, red 90%+</span>
+    <span class="keyword">local</span> col
+    [ $pct -ge 90 ] && col=$FR || \
+        { [ $pct -ge 70 ] && col=$FY || col=$FG; }
+
+    <span class="keyword">local</span> b=<span class="string">"${BD}${col}"</span>
+    <span class="keyword">for</span> ((i=0; i&lt;filled; i++)); <span class="keyword">do</span> b+=<span class="string">"█"</span>; <span class="keyword">done</span>
+    b+=<span class="string">"${DM}${FD}"</span>
+    <span class="keyword">for</span> ((i=0; i&lt;empty; i++)); <span class="keyword">do</span> b+=<span class="string">"░"</span>; <span class="keyword">done</span>
+    echo -ne <span class="string">"${b}${R}"</span>
+}
+                </div>
+                
+                <h3>How Drives are Displayed</h3>
+                <div class="code-snippet">
+<span class="keyword">while</span> IFS= read -r line; <span class="keyword">do</span>
+    [ -z <span class="string">"$line"</span> ] && <span class="keyword">continue</span>
+    <span class="keyword">local</span> mnt sz used pct
+    mnt=$(echo <span class="string">"$line"</span>  | awk '{print $1}')
+    sz=$(echo <span class="string">"$line"</span>   | awk '{print $2}')
+    used=$(echo <span class="string">"$line"</span> | awk '{print $3}')
+    pct=$(echo <span class="string">"$line"</span>  | awk '{print $5}' | tr -d '%')
+
+    echo -ne <span class="string">"${BN}${FW}  $mnt $used/$sz</span> ${R}"
+    drive_bar <span class="string">"$pct"</span>
+
+<span class="keyword">done</span> &lt; &lt;(df -h --output=target,size,used,avail,pcent 2>/dev/null \
+             | grep -E <span class="string">"^(/|/home|/media|/mnt)"</span> | head -3)
+                </div>
+                
+                <h3>Color Coding</h3>
+                <div class="highlight-box">
+                    <p><strong>GREEN:</strong> Less than 70% used - Safe</p>
+                    <p><strong>YELLOW:</strong> 70-89% used - Warning</p>
+                    <p><strong>RED:</strong> 90% or more - Critical</p>
+                </div>
+            </div>
+            
+            <!-- SLIDE 7: Folder Permissions -->
+            <div class="slide">
+                <h2>Folder Permissions & Properties</h2>
+                <div class="file-ref">File: lib/fileops.sh</div>
+                <p>The <strong>do_properties()</strong> function displays detailed file/folder information including permissions.</p>
+                
+                <h3>Properties Display Function</h3>
+                <div class="code-snippet">
+<span class="keyword">do_properties</span>() {
+    [ ${#FILTERED[@]} -eq 0 ] && <span class="keyword">return</span>
+    <span class="keyword">local</span> n=<span class="string">"${FILTERED[$SELECTED]}"</span>
+    <span class="keyword">local</span> p=<span class="string">"$CURRENT_DIR/$n"</span>
+
+    <span class="keyword">local</span> sz;    sz=$(du -sh <span class="string">"$p"</span> 2>/dev/null | awk '{print $1}')
+    <span class="keyword">local</span> perm;  perm=$(stat -c <span class="string">"%A (%a)"</span> <span class="string">"$p"</span> 2>/dev/null)
+    <span class="keyword">local</span> owner; owner=$(stat -c <span class="string">"%U : %G"</span> <span class="string">"$p"</span> 2>/dev/null)
+    <span class="keyword">local</span> mtime; mtime=$(stat -c <span class="string">"%y"</span> <span class="string">"$p"</span> 2>/dev/null | cut -c1-19)
+    <span class="keyword">local</span> ftype; ftype=$(file -b <span class="string">"$p"</span> 2>/dev/null | cut -c1-55)
+    <span class="keyword">local</span> inode; inode=$(stat -c <span class="string">"%i"</span> <span class="string">"$p"</span> 2>/dev/null)
+
+    <span class="keyword">local</span> extra=<span class="string">""</span>
+    <span class="keyword">if</span> [ -d <span class="string">"$p"</span> ]; <span class="keyword">then</span>
+        <span class="keyword">local</span> cnt dirs files
+        cnt=$(find <span class="string">"$p"</span>   -maxdepth 1 2>/dev/null | tail -n+2 | wc -l)
+        dirs=$(find <span class="string">"$p"</span>  -maxdepth 1 -type d 2>/dev/null | wc -l)
+        files=$(find <span class="string">"$p"</span> -maxdepth 1 -type f 2>/dev/null | wc -l)
+        extra=<span class="string">"Contents: $cnt items ($dirs dirs, $files files)"</span>
+    <span class="keyword">fi</span>
+
+    show_info_dialog <span class="string">"Properties: $n"</span> \
+<span class="string">"Name       : $n
+Permissions: $perm
+Owner      : $owner
+Size       : $sz
+Type       : $ftype
+Modified   : $mtime
+Inode      : $inode
+$extra"</span>
+}
+                </div>
+                
+                <h3>Data Extraction</h3>
+                <div class="highlight-box">
+                    <p><strong>size:</strong> <code>du -sh</code> - Shows human-readable size</p>
+                    <p><strong>permissions:</strong> <code>stat -c "%A (%a)"</code> - Shows rwxrwxrwx and octal (755)</p>
+                    <p><strong>owner:</strong> <code>stat -c "%U : %G"</code> - Username : GroupName</p>
+                    <p><strong>modified:</strong> <code>stat -c "%y"</code> - Last modification time</p>
+                    <p><strong>type:</strong> <code>file -b</code> - "directory", "regular file", etc.</p>
+                </div>
+                
+                <p style="margin-top: 25px; color: #90caf9;"><strong>Info Bar Display (lib/ui.sh):</strong> The footer also shows permissions for selected item in real-time</p>
+            </div>
+            
+            <!-- SLIDE 8: View Modes (Grid vs List) - Part 1 -->
+            <div class="slide">
+                <h2>Toggle View Modes</h2>
+                <div class="file-ref">File: main.sh, lib/state.sh</div>
+                <p>Users can switch between compact grid view (3 columns) and detailed list view using Tab key or G/L keys.</p>
+                
+                <h3>Global View State (lib/state.sh)</h3>
+                <div class="code-snippet">
+<span class="variable">VIEW_MODE</span>=<span class="string">"grid"</span>    <span class="comment"># "grid" (3 cols) or "list" (detailed)</span>
+<span class="variable">SORT_BY</span>=<span class="string">"name"</span>    <span class="comment"># "name", "size", or "date"</span>
+                </div>
+                
+                <h3>Keyboard Controls (main.sh)</h3>
+                <div class="code-snippet">
+<span class="comment"># ── TAB — toggle grid/list view ───────────────</span>
+$'\t')
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"grid"</span> ] \
+        && <span class="variable">VIEW_MODE</span>=<span class="string">"list"</span> || <span class="variable">VIEW_MODE</span>=<span class="string">"grid"</span>
+    <span class="variable">SCROLL</span>=0
+    setstatus <span class="string">"View: $VIEW_MODE"</span>
+    ;;
+
+<span class="comment"># ── VIEW ──────────────────────────────────────</span>
+'g'|'G') <span class="variable">VIEW_MODE</span>=<span class="string">"grid"</span>; <span class="variable">SCROLL</span>=0; \
+         setstatus <span class="string">"Grid view"</span>  ;;
+'l'|'L') <span class="variable">VIEW_MODE</span>=<span class="string">"list"</span>; <span class="variable">SCROLL</span>=0; \
+         setstatus <span class="string">"List view"</span>  ;;
+                </div>
+                
+                <h3>Navigation Adjustments</h3>
+                <p>Navigation changes based on view mode (lib/nav.sh):</p>
+                <div class="code-snippet">
+<span class="keyword">nav_up</span>() {
+    <span class="keyword">local</span> cols=3
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"list"</span> ] && cols=1
+    [ $<span class="variable">SELECTED</span> -ge $cols ] && \
+        <span class="variable">SELECTED</span>=$(( <span class="variable">SELECTED</span> - cols ))
+    adjust_scroll
+}
+
+<span class="keyword">nav_down</span>() {
+    <span class="keyword">local</span> cols=3
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"list"</span> ] && cols=1
+    [ $(( <span class="variable">SELECTED</span> + cols )) -lt ${#FILTERED[@]} ] \
+        && <span class="variable">SELECTED</span>=$(( <span class="variable">SELECTED</span> + cols ))
+    adjust_scroll
+}
+                </div>
+            </div>
+            
+            <!-- SLIDE 9: List View Implementation -->
+            <div class="slide">
+                <h2>List View Implementation</h2>
+                <div class="file-ref">File: lib/ui.sh - draw_all()</div>
+                <p>List view renders files with detailed columns: Name, Size, Type, Modified date. Header shows column labels.</p>
+                
+                <h3>List View Header & File Rendering</h3>
+                <div class="code-snippet">
+<span class="comment"># List view header row</span>
+<span class="keyword">if</span> [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"list"</span> ]; <span class="keyword">then</span>
+    goto 5 $((NAV_W+2))
+    echo -ne <span class="string">"${BT}${FD}${BD}$(printf '  %-36s %-8s %-10s %-16s' \
+        'Name' 'Size' 'Type' 'Modified')${R}"</span>
+    file_start=6
+<span class="keyword">fi</span>
+
+<span class="comment"># File rendering loop - adapts to view mode</span>
+<span class="keyword">for</span> (( row=0; row&lt;PANEL_H; row++ )); <span class="keyword">do</span>
+    <span class="keyword">local</span> idx=$(( (SCROLL + row) * cols + col ))
+    <span class="keyword">local</span> name=<span class="string">"${FILTERED[$idx]}"</span>
+    <span class="keyword">local</span> fp=<span class="string">"$CURRENT_DIR/${FILTERED[$idx]}"</span>
+
+    <span class="keyword">if</span> [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"list"</span> ]; <span class="keyword">then</span>
+        <span class="keyword">local</span> sz=<span class="string">"-"</span>
+        [ -f <span class="string">"$fp"</span> ] && sz=$(du -sh <span class="string">"$fp"</span> 2>/dev/null | awk '{print $1}')
+        [ -d <span class="string">"$fp"</span> ] && sz=<span class="string">"&lt;DIR&gt;"</span>
+        
+        <span class="keyword">local</span> ft; ft=$(stat -c <span class="string">"%F"</span> <span class="string">"$fp"</span> 2>/dev/null | cut -c1-10)
+        <span class="keyword">local</span> mt; mt=$(stat -c <span class="string">"%y"</span> <span class="string">"$fp"</span> 2>/dev/null | cut -c1-16)
+        
+        line+=$(printf ' %s %-36s %-8s %-10s %-16s' \
+            <span class="string">"$icon"</span> <span class="string">"$name"</span> <span class="string">"$sz"</span> <span class="string">"$ft"</span> <span class="string">"$mt"</span>)
+    <span class="keyword">fi</span>
+<span class="keyword">done</span>
+                </div>
+                
+                <h3>Grid vs List Comparison</h3>
+                <div style="display: flex; gap: 20px; margin: 25px 0;">
+                    <div style="background: #262626; border: 1px solid #555; border-radius: 6px; padding: 15px; flex: 1;">
+                        <strong style="color: #90caf9;">GRID VIEW</strong>
+                        <p style="margin-top: 10px; color: #d0d0d0; font-size: 0.95em;">3 columns per row<br>Compact display<br>Icon focused<br>Quick scanning</p>
+                    </div>
+                    <div style="background: #262626; border: 1px solid #555; border-radius: 6px; padding: 15px; flex: 1;">
+                        <strong style="color: #90caf9;">LIST VIEW</strong>
+                        <p style="margin-top: 10px; color: #d0d0d0; font-size: 0.95em;">1 column per row<br>Detailed info<br>Column headers<br>Size/type visible</p>
+                    </div>
+                </div>
+                
+                <p style="margin-top: 20px; color: #90caf9;"><strong>Key:</strong> Both modes use same FILTERED array; rendering logic adapts column count (cols=3 for grid, cols=1 for list)</p>
+            </div>
+            
+            <!-- SLIDE 10: Navigation Flow Controls -->
+            <div class="slide">
+                <h2>Navigation & Scroll Management</h2>
+                <div class="file-ref">File: lib/nav.sh</div>
+                <p>Smart scroll adjustment ensures selected item stays visible when navigating between rows.</p>
+                
+                <h3>Scroll Adjustment Logic</h3>
+                <div class="code-snippet">
+<span class="comment"># ─── SCROLL ADJUST ────────────────────────────</span>
+<span class="keyword">adjust_scroll</span>() {
+    <span class="keyword">local</span> cols=3
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"list"</span> ] && cols=1
+
+    <span class="keyword">local</span> PANEL_H=$(( TH - 13 ))
+    [ $PANEL_H -lt 3 ] && PANEL_H=3
+
+    <span class="keyword">local</span> row=$(( SELECTED / cols ))
+    [ $row -lt $SCROLL ]                      && SCROLL=$row
+    [ $row -ge $(( SCROLL + PANEL_H )) ]      && SCROLL=$(( row - PANEL_H + 1 ))
+    [ $SCROLL -lt 0 ]                         && SCROLL=0
+}
+                </div>
+                
+                <h3>Cursor Movement (Grid vs List)</h3>
+                <div class="code-snippet">
+<span class="comment"># Grid: move left/right within 3-column row</span>
+<span class="keyword">nav_left</span>() {
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"grid"</span> ] && \
+        [ $SELECTED -gt 0 ] && \
+        SELECTED=$(( SELECTED - 1 ))
+}
+
+<span class="comment"># List: do nothing (only up/down)</span>
+<span class="keyword">nav_right</span>() {
+    [ <span class="string">"$VIEW_MODE"</span> = <span class="string">"grid"</span> ] \
+        && [ $(( SELECTED + 1 )) -lt ${#FILTERED[@]} ] \
+        && SELECTED=$(( SELECTED + 1 ))
+}
+                </div>
+                
+                <div class="workflow">
+                    <h4>Full Navigation Workflow:</h4>
+                    <ol>
+                        <li>User presses arrow key</li>
+                        <li>Corresponding nav_* function updates SELECTED index</li>
+                        <li><strong>adjust_scroll()</strong> recalculates SCROLL offset</li>
+                        <li>SCROLL keeps selected item in visible area</li>
+                        <li><strong>draw_all()</strong> renders file list starting from SCROLL position</li>
+                        <li>Selected item highlighted with SELECTED index</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- SLIDE 11: Summary -->
+            <div class="slide">
+                <h2>Key Takeaways</h2>
+                <div class="section-divider"></div>
+                
+                <div style="margin-top: 40px;">
+                    <h3>Module Responsibilities</h3>
+                    <ul style="font-size: 1.1em; line-height: 2;">
+                        <li><strong>lib/fileops.sh:</strong> do_new(), do_copy(), do_cut(), do_paste(), do_delete(), do_properties()</li>
+                        <li><strong>lib/nav.sh:</strong> load_entries(), nav_up(), nav_down(), go_to_dir(), adjust_scroll()</li>
+                        <li><strong>lib/ui.sh:</strong> draw_all(), drive_bar(), file rendering logic for grid and list views</li>
+                        <li><strong>lib/state.sh:</strong> Global variables CLIPBOARD, CLIP_OP, VIEW_MODE, CURRENT_DIR</li>
+                        <li><strong>main.sh:</strong> Event loop, keyboard input handling, key bindings</li>
+                    </ul>
+                </div>
+                
+                <div style="margin-top: 40px; background: #2a3f5f; border-left: 4px solid #64b5f6; padding: 20px; border-radius: 6px;">
+                    <h3 style="color: #64b5f6;">Architecture Pattern</h3>
+                    <p>Keyboard Input > Function Call > State Update > draw_all() > Screen Render</p>
+                    <p style="margin-top: 15px; font-size: 0.95em; color: #b0bec5;">All operations modify global state, then full screen redraws atomically to prevent flicker.</p>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- Controls Bar -->
+        <div class="controls-bar">
+            <button onclick="previousSlide()">← Previous</button>
+            <div class="slide-counter"><span id="current">1</span> / <span id="total">11</span></div>
+            <button onclick="nextSlide()">Next →</button>
+            <div class="keyboard-hint">Use arrow keys or click buttons to navigate</div>
+        </div>
+    </div>
+    
+    <script>
+        let currentSlide = 1;
+        const totalSlides = document.querySelectorAll('.slide').length;
+        
+        function updateCounter() {
+            document.getElementById('current').textContent = currentSlide;
+            document.getElementById('total').textContent = totalSlides;
+        }
+        
+        function showSlide(n) {
+            const slides = document.querySelectorAll('.slide');
+            if (n > totalSlides) currentSlide = totalSlides;
+            if (n < 1) currentSlide = 1;
+            
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[currentSlide - 1].classList.add('active');
+            updateCounter();
+        }
+        
+        function nextSlide() {
+            currentSlide++;
+            showSlide(currentSlide);
+        }
+        
+        function previousSlide() {
+            currentSlide--;
+            showSlide(currentSlide);
+        }
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if (e.key === 'ArrowLeft') previousSlide();
+        });
+        
+        showSlide(currentSlide);
+    </script>
+</body>
+</html>
